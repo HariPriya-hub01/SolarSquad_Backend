@@ -1,0 +1,12 @@
+# Ignore Python cache and runtime virtual environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+venv/
+.venv/
+env/
+
+# Ignore sensitive local configuration environment files
+.env
