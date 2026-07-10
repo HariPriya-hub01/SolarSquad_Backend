@@ -48,6 +48,7 @@ def send_critical_alert_sms(
     account_sid = os.getenv("TWILIO_ACCOUNT_SID")
     auth_token = os.getenv("TWILIO_AUTH_TOKEN")
     twilio_phone = os.getenv("TWILIO_PHONE_NUMBER")
+    supervisor_phone = os.getenv("SUPERVISOR_PHONE_NUMBER", phone_number)
     
     # Verify if credentials are valid and not placeholder templates
     is_configured = (
@@ -59,16 +60,14 @@ def send_critical_alert_sms(
     if is_configured:
         # Clean whitespaces out of phone numbers to satisfy E.164 formatting requirements
         clean_twilio_phone = twilio_phone.replace(" ", "").strip()
-        clean_phone = phone_number.replace(" ", "").strip()
+        clean_phone = supervisor_phone.replace(" ", "").strip()
 
-        # Determine if we should route via WhatsApp Sandbox or standard SMS
-        is_whatsapp = (clean_twilio_phone == "+14155238886" or clean_twilio_phone.startswith("whatsapp:"))
-        from_number = f"whatsapp:{clean_twilio_phone}" if is_whatsapp and not clean_twilio_phone.startswith("whatsapp:") else clean_twilio_phone
-        to_number = f"whatsapp:{clean_phone}" if is_whatsapp and not clean_phone.startswith("whatsapp:") else clean_phone
+        # Enforce standard SMS routing (strip whatsapp: prefix if present)
+        from_number = clean_twilio_phone.replace("whatsapp:", "")
+        to_number = clean_phone.replace("whatsapp:", "")
         
-        channel_name = "WHATSAPP" if is_whatsapp else "SMS"
         print("\n" + "="*60)
-        print(f"[SMS] DISPATCHING REAL TWILIO {channel_name} TO: {to_number}")
+        print(f"[SMS] DISPATCHING REAL TWILIO SMS TO: {to_number} FROM: {from_number}")
         print("="*60 + "\n")
         try:
             from twilio.rest import Client
@@ -78,7 +77,7 @@ def send_critical_alert_sms(
                 from_=from_number,
                 to=to_number
             )
-            logger.info(f"[SMS SERVICE] Live Twilio {channel_name} sent successfully. SID: {message.sid}")
+            logger.info(f"[SMS SERVICE] Live Twilio SMS sent successfully. SID: {message.sid}")
             return True
         except Exception as e:
             logger.error(f"[SMS SERVICE] Twilio dispatch exception: {e}")
